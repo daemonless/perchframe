@@ -1,0 +1,74 @@
+# PerchFrame on Linux, built by dbuild's shared GitHub workflow (build-linux job).
+# Resolves the same upstream GitHub release as Containerfile.j2 and writes the
+# bare semver tag to /app/version so dbuild manifest merges FreeBSD and Linux.
+ARG APP_VERSION=""
+
+FROM alpine:3.24
+ARG APP_VERSION
+
+LABEL org.opencontainers.image.title="PerchFrame" \
+      org.opencontainers.image.description="Living backyard bird picture frame and multi-frame display hub for BirdNET-Go, BirdNET-Pi, BirdWeather, and Frigate, with four curated art packs and a built-in WebUSB Android Kiosk flasher." \
+      org.opencontainers.image.source="https://github.com/daemonless/perchframe" \
+      org.opencontainers.image.url="https://perchframe.org" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.vendor="daemonless" \
+      org.opencontainers.image.authors="daemonless" \
+      io.daemonless.category="Media & Photos" \
+      io.daemonless.port="8082" \
+      io.daemonless.volumes="/data"
+
+RUN set -eux; \
+    apk add --no-cache ca-certificates tzdata su-exec curl; \
+    addgroup -g 1000 bsd && adduser -D -H -u 1000 -G bsd -s /sbin/nologin bsd; \
+    TAG="${APP_VERSION}"; \
+    if [ -z "${TAG}" ]; then \
+        TAG=$(curl -fsSI https://github.com/ahze/perchframe/releases/latest \
+            | grep -io 'releases/tag/v[^[:space:]]*' | head -n 1 | cut -d/ -f3 | tr -d '\r'); \
+    fi; \
+    case "${TAG}" in \
+        ""|null) exit 1 ;; \
+        v*) ;; \
+        *) TAG="v${TAG}" ;; \
+    esac; \
+    case "$(uname -m)" in \
+        x86_64) BIN_ARCH="amd64" ;; \
+        aarch64) BIN_ARCH="arm64" ;; \
+        *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;; \
+    esac; \
+    ASSET="perchframed-linux-${BIN_ARCH}"; \
+    BASE_DL="https://github.com/ahze/perchframe/releases/download/${TAG}"; \
+    curl -fsSL -o "/tmp/${ASSET}" "${BASE_DL}/${ASSET}"; \
+    curl -fsSL -o /tmp/SHA256SUMS "${BASE_DL}/SHA256SUMS"; \
+    grep "  ${ASSET}\$" /tmp/SHA256SUMS | (cd /tmp && sha256sum -c -); \
+    install -m 0755 "/tmp/${ASSET}" /usr/local/bin/perchframed; \
+    mkdir -p /app /data; \
+    printf '%s\n' "${TAG#v}" > /app/version; \
+    chmod -R a+rX /app; \
+    chown -R bsd:bsd /data; \
+    rm -f "/tmp/${ASSET}" /tmp/SHA256SUMS
+
+RUN printf '%s\n' \
+      '#!/bin/sh' \
+      'set -eu' \
+      'PUID="${PUID:-1000}"' \
+      'PGID="${PGID:-1000}"' \
+      'mkdir -p /data' \
+      'chown -R "${PUID}:${PGID}" /data' \
+      'export HOME=/data' \
+      'export PERCHFRAME_DATA_DIR="${PERCHFRAME_DATA_DIR:-/data}"' \
+      'export PERCHFRAME_LISTEN="${PERCHFRAME_LISTEN:-:8082}"' \
+      'if [ -z "${PERCHFRAME_BIRDNET_URL:-}" ] && [ -n "${BIRDNET_HOST:-}" ]; then' \
+      '    export PERCHFRAME_BIRDNET_URL="http://${BIRDNET_HOST}:8080"' \
+      'fi' \
+      'if [ -z "${PERCHFRAME_GO2RTC_URL:-}" ] && [ -n "${GO2RTC_HOST:-}" ]; then' \
+      '    export PERCHFRAME_GO2RTC_URL="http://${GO2RTC_HOST}:1984"' \
+      'fi' \
+      'cd /data' \
+      > /entrypoint.sh && \
+    echo 'exec su-exec "${PUID}:${PGID}" /usr/local/bin/perchframed' >> /entrypoint.sh && \
+    chmod 755 /entrypoint.sh
+
+EXPOSE 8082
+VOLUME ["/data"]
+HEALTHCHECK --interval=30s --timeout=10s CMD curl -fsS http://127.0.0.1:8082/healthz >/dev/null || exit 1
+ENTRYPOINT ["/entrypoint.sh"]

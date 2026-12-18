@@ -1,0 +1,5 @@
+#!/bin/sh
+# Ensure /data exists and is owned by bsd.
+
+mkdir -p /data
+chown -R bsd:bsd /data

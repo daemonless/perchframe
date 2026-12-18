@@ -1,0 +1,198 @@
+name: perchframe
+
+x-daemonless:
+  title: "PerchFrame"
+  icon: ":material-bird:"
+  category: "Media & Photos"
+  description: "Living backyard bird picture frame and multi-frame display hub for BirdNET-Go, BirdNET-Pi, BirdWeather, and Frigate, with four curated art packs and a built-in WebUSB Android Kiosk flasher."
+  upstream_url: "https://github.com/ahze/perchframe"
+  web_url: "https://perchframe.org"
+  freshports_url: ""
+  user: "bsd"
+  mlock: false
+  community: "Discord:https://discord.gg/Kb9tkhecZT"
+  notes: |
+    ## Hardware Acceleration (Intel iGPU via OpenVINO)
+
+    The bundled `ghcr.io/daemonless/birdnet-go` image compiles BirdNET-Go with
+    OpenVINO (`-tags notflite,noembed,openvino`) and includes Intel Compute
+    Runtime (`intel-compute-runtime`), Level Zero, and OpenCL ICD. Inference
+    runs on CPU out of the box and can be offloaded to an Intel Gen12+ iGPU
+    (such as Alder Lake-N N95/N100).
+
+    ### FreeBSD (Podman / AppJail / Fjord)
+
+    1. Install the matching kernel DRM driver from `FreeBSD-ports-kmods` and
+       load `i915kms` on the host:
+       ```sh
+       pkg install -r FreeBSD-ports-kmods drm-66-kmod gpu-firmware-intel-kmod-alderlake
+       sysrc kld_list+="i915kms"
+       kldload i915kms
+       ls -la /dev/dri
+       ```
+
+    2. Expose `/dev/dri` and `/dev/drm/*` to container jails in `/etc/devfs.rules`
+       and restart `devfs` (Podman on FreeBSD mounts `/dev` with ruleset `4`;
+       AppJail custom templates can also reference ruleset `61182`):
+       ```ini
+       [devfsrules_jail=4]
+       add include $devfsrules_hide_all
+       add include $devfsrules_unhide_basic
+       add include $devfsrules_unhide_login
+       add path fuse unhide
+       add path zfs unhide
+       add path 'bpf*' unhide
+       add path 'dri' unhide mode 0755
+       add path 'dri/*' unhide mode 0666
+       add path 'drm' unhide mode 0755
+       add path 'drm/*' unhide mode 0666
+
+       [devfsrules_jails_gpu=61182]
+       add include $devfsrules_hide_all
+       add include $devfsrules_unhide_basic
+       add include $devfsrules_unhide_login
+       add path 'bpf*' unhide
+       add path 'dri' unhide mode 0755
+       add path 'dri/*' unhide mode 0666
+       add path 'drm' unhide mode 0755
+       add path 'drm/*' unhide mode 0666
+       ```
+       ```sh
+       service devfs restart
+       ```
+
+    3. Enable OpenVINO GPU in BirdNET-Go's `/config/config.yaml` (or in the
+       BirdNET-Go Web UI under **Settings -> BirdNET Model**):
+       ```yaml
+       birdnet:
+         backend: openvino
+         openvinodevice: gpu
+       ```
+
+    ### Linux (Docker / Podman)
+
+    Pass `/dev/dri` into your BirdNET-Go container (`devices: ["/dev/dri:/dev/dri"]`)
+    and set `backend: openvino` and `openvinodevice: gpu` in BirdNET-Go.
+
+  # All three services expose their own browser Web UI (PerchFrame :8082,
+  # BirdNET-Go :8080, go2rtc :1984), so all three follow the chosen network.
+  networking:
+    "*": default
+  hostnames:
+    birdnet-go: BIRDNET_HOST
+    go2rtc: GO2RTC_HOST
+
+  choices:
+    birdnet:
+      label: BirdNET-Go
+      doc: Run a local BirdNET-Go analyzer alongside PerchFrame, or connect to an existing source on your LAN.
+      default: bundled
+      options:
+        bundled:
+          label: "Bundled BirdNET-Go"
+          doc: Runs a local BirdNET-Go container wired directly into PerchFrame.
+        external:
+          label: "Existing Bird Source"
+          doc: Connect to an existing BirdNET-Go, BirdNET-Pi, BirdWeather station, or Demo Yard.
+          drop: [birdnet-go]
+          ask:
+            - { name: PERCHFRAME_BIRDNET_URL, label: "Bird Source URL", default: "http://192.168.1.10:8080" }
+    go2rtc:
+      label: go2rtc Stream Bridge
+      doc: Optional go2rtc container for Nest, HomeKit, or WebRTC camera microphone streams.
+      default: bundled
+      options:
+        bundled:
+          label: "Bundled go2rtc"
+          doc: Adds a local go2rtc container for camera microphone bridging.
+        none:
+          label: "None (Direct Mic / RTSP)"
+          doc: Omit go2rtc when BirdNET-Go reads a USB mic or RTSP stream directly.
+          drop: [go2rtc]
+          env:
+            GO2RTC_HOST: ""
+
+  docs:
+    env:
+      PUID: "User ID for the application processes"
+      PGID: "Group ID for the application processes"
+      TZ: "Timezone for the containers"
+      PERCHFRAME_TITLE: "Yard display title shown in the UI (default: Backyard Birds)"
+      PERCHFRAME_HOST_PORT: "Published host port for PerchFrame Web UI (default: 8082)"
+      BIRDNET_HOST_PORT: "Published host port for bundled BirdNET-Go Web UI (default: 8080)"
+      GO2RTC_HOST_PORT: "Published host port for bundled go2rtc Web UI (default: 1984)"
+      PERCHFRAME_BIRDNET_URL: "BirdNET-Go, BirdNET-Pi (birdnetpi://), or BirdWeather (birdweather://) source URL"
+      PERCHFRAME_GO2RTC_URL:
+        desc: "Optional go2rtc URL for live camera microphone status"
+        level: advanced
+        optional: true
+      PERCHFRAME_ADMIN_PIN:
+        desc: "Optional Admin passcode protecting Yard settings and hardware controls"
+        level: advanced
+        optional: true
+      BIRDNET_HOST:
+        desc: "Internal BirdNET-Go hostname (set automatically by Fjord; default: birdnet-go)"
+        level: advanced
+        optional: true
+      GO2RTC_HOST:
+        desc: "Internal go2rtc hostname (set automatically by Fjord; default: go2rtc)"
+        level: advanced
+        optional: true
+      PERCHFRAME_DATA_LOCATION: "Host folder for PerchFrame settings, frames, and cached bird artwork"
+      BIRDNET_CONFIG_LOCATION: "Host folder for BirdNET-Go config, SQLite database, models, and clips"
+      GO2RTC_CONFIG_LOCATION: "Host folder for go2rtc.yaml camera and microphone configuration"
+    volumes:
+      /data: "Persistent settings, per-frame profiles, cached bird artwork, and ingested snapshots"
+      /config: "Configuration and data directory for bundled BirdNET-Go and go2rtc services"
+    ports:
+      8082: "PerchFrame Web UI and API"
+      8080: "Bundled BirdNET-Go Web UI and API"
+      1984: "Bundled go2rtc Web UI and API"
+
+services:
+  perchframe:
+    image: ghcr.io/daemonless/perchframe:latest
+    container_name: perchframe
+    restart: unless-stopped
+    depends_on:
+      - birdnet-go
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-UTC}
+      - PERCHFRAME_TITLE=${PERCHFRAME_TITLE:-Backyard Birds}
+      - BIRDNET_HOST=${BIRDNET_HOST:-birdnet-go}
+      - GO2RTC_HOST=${GO2RTC_HOST:-go2rtc}
+      - PERCHFRAME_BIRDNET_URL=${PERCHFRAME_BIRDNET_URL:-}
+      - PERCHFRAME_GO2RTC_URL=${PERCHFRAME_GO2RTC_URL:-}
+      - PERCHFRAME_ADMIN_PIN=${PERCHFRAME_ADMIN_PIN:-}
+    volumes:
+      - ${PERCHFRAME_DATA_LOCATION}:/data
+    ports:
+      - "${PERCHFRAME_HOST_PORT:-8082}:8082"
+
+  birdnet-go:
+    image: ghcr.io/daemonless/birdnet-go:latest
+    container_name: perchframe-birdnet-go
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-UTC}
+    volumes:
+      - ${BIRDNET_CONFIG_LOCATION}:/config
+    ports:
+      - "${BIRDNET_HOST_PORT:-8080}:8080"
+
+  go2rtc:
+    image: ghcr.io/daemonless/go2rtc:latest
+    container_name: perchframe-go2rtc
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-UTC}
+    volumes:
+      - ${GO2RTC_CONFIG_LOCATION}:/config
+    ports:
+      - "${GO2RTC_HOST_PORT:-1984}:1984"
