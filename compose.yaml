@@ -85,29 +85,31 @@ x-daemonless:
   choices:
     birdnet:
       label: BirdNET-Go
-      doc: Run a local BirdNET-Go analyzer alongside PerchFrame, or connect to an existing source on your LAN.
-      default: bundled
+      doc: Local acoustic bird analyzer container. Turn off to use BirdWeather, BirdNET-Pi, an existing BirdNET-Go, or Demo Yard.
+      default: "on"
       options:
-        bundled:
-          label: "Bundled BirdNET-Go"
-          doc: Runs a local BirdNET-Go container wired directly into PerchFrame.
-        external:
-          label: "Existing Bird Source"
-          doc: Connect to an existing BirdNET-Go, BirdNET-Pi, BirdWeather station, or Demo Yard.
+        "on":
+          label: "With BirdNET-Go"
+          env:
+            BIRDNET_HOST: "birdnet-go"
+        "off":
+          label: "Without BirdNET-Go"
+          doc: Choose BirdWeather, BirdNET-Pi, an existing BirdNET-Go, or Demo Yard in PerchFrame's setup wizard after install.
           drop: [birdnet-go]
-          ask:
-            - { name: PERCHFRAME_BIRDNET_URL, label: "Bird Source URL", default: "http://192.168.1.10:8080" }
+          env:
+            BIRDNET_HOST: ""
     go2rtc:
       label: go2rtc Stream Bridge
-      doc: Optional go2rtc container for Nest, HomeKit, or WebRTC camera microphone streams.
-      default: bundled
+      doc: Camera microphone bridge for Nest, HomeKit, or WebRTC streams fed into BirdNET-Go.
+      default: "on"
       options:
-        bundled:
-          label: "Bundled go2rtc"
-          doc: Adds a local go2rtc container for camera microphone bridging.
-        none:
-          label: "None (Direct Mic / RTSP)"
-          doc: Omit go2rtc when BirdNET-Go reads a USB mic or RTSP stream directly.
+        "on":
+          label: "With go2rtc"
+          env:
+            GO2RTC_HOST: "go2rtc"
+        "off":
+          label: "Without go2rtc"
+          doc: Omit go2rtc when using BirdWeather, Demo Yard, a USB microphone, or a direct RTSP stream.
           drop: [go2rtc]
           env:
             GO2RTC_HOST: ""
@@ -121,7 +123,10 @@ x-daemonless:
       PERCHFRAME_HOST_PORT: "Published host port for PerchFrame Web UI (default: 8082)"
       BIRDNET_HOST_PORT: "Published host port for bundled BirdNET-Go Web UI (default: 8080)"
       GO2RTC_HOST_PORT: "Published host port for bundled go2rtc Web UI (default: 1984)"
-      PERCHFRAME_BIRDNET_URL: "BirdNET-Go, BirdNET-Pi (birdnetpi://), or BirdWeather (birdweather://) source URL"
+      PERCHFRAME_BIRDNET_URL:
+        desc: "Optional bird source URL override (leave blank to configure in PerchFrame's setup wizard)"
+        level: advanced
+        optional: true
       PERCHFRAME_GO2RTC_URL:
         desc: "Optional go2rtc URL for live camera microphone status"
         level: advanced
@@ -161,8 +166,8 @@ services:
       - PGID=${PGID:-1000}
       - TZ=${TZ:-UTC}
       - PERCHFRAME_TITLE=${PERCHFRAME_TITLE:-Backyard Birds}
-      - BIRDNET_HOST=${BIRDNET_HOST:-birdnet-go}
-      - GO2RTC_HOST=${GO2RTC_HOST:-go2rtc}
+      - BIRDNET_HOST=${BIRDNET_HOST:-}
+      - GO2RTC_HOST=${GO2RTC_HOST:-}
       - PERCHFRAME_BIRDNET_URL=${PERCHFRAME_BIRDNET_URL:-}
       - PERCHFRAME_GO2RTC_URL=${PERCHFRAME_GO2RTC_URL:-}
       - PERCHFRAME_ADMIN_PIN=${PERCHFRAME_ADMIN_PIN:-}
