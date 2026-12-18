@@ -1,0 +1,15 @@
+#!/bin/sh
+# Start perchframed; /init has already dropped to the run user.
+
+export HOME=/data
+export PERCHFRAME_DATA_DIR="${PERCHFRAME_DATA_DIR:-/data}"
+export PERCHFRAME_LISTEN="${PERCHFRAME_LISTEN:-:8082}"
+if [ -z "${PERCHFRAME_BIRDNET_URL:-}" ] && [ -n "${BIRDNET_HOST:-}" ]; then
+    export PERCHFRAME_BIRDNET_URL="http://${BIRDNET_HOST}:8080"
+fi
+if [ -z "${PERCHFRAME_GO2RTC_URL:-}" ] && [ -n "${GO2RTC_HOST:-}" ]; then
+    export PERCHFRAME_GO2RTC_URL="http://${GO2RTC_HOST}:1984"
+fi
+
+cd /data
+exec /usr/local/bin/perchframed
