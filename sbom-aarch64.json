@@ -1,11 +1,11 @@
 {
-  "generated": "2026-12-19T22:08:07Z",
+  "generated": "2026-12-19T22:35:34Z",
   "image": "perchframe",
   "tags": {
     "latest-aarch64": {
       "app_version": "0.1.0-rc3",
       "arch": "aarch64",
-      "generated": "2026-12-19T22:07:22Z",
+      "generated": "2026-12-19T22:34:36Z",
       "packages": {
         "dotnet": [],
         "freebsd": [
