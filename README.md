@@ -88,13 +88,11 @@ Before deploying, ensure your host environment is ready. See the [Quick Start Gu
 
 ### Podman Compose
 
-**BirdNET-Go.** Run a local BirdNET-Go analyzer alongside PerchFrame, or connect to an existing source on your LAN.
+**BirdNET-Go.** Local acoustic bird analyzer container. Turn off to use BirdWeather, BirdNET-Pi, an existing BirdNET-Go, or Demo Yard.
 
-**go2rtc Stream Bridge.** Optional go2rtc container for Nest, HomeKit, or WebRTC camera microphone streams.
+**go2rtc Stream Bridge.** Camera microphone bridge for Nest, HomeKit, or WebRTC streams fed into BirdNET-Go.
 
-#### Bundled BirdNET-Go, Bundled go2rtc (default)
-
-Runs a local BirdNET-Go container wired directly into PerchFrame. Adds a local go2rtc container for camera microphone bridging.
+#### With BirdNET-Go, With go2rtc (default)
 
 **1.** Save as `.env` and fill in what is empty:
 
@@ -129,8 +127,8 @@ services:
       - PGID=${PGID:-1000}
       - TZ=${TZ:-UTC}
       - PERCHFRAME_TITLE=${PERCHFRAME_TITLE:-Backyard Birds}
-      - BIRDNET_HOST=${BIRDNET_HOST:-birdnet-go}
-      - GO2RTC_HOST=${GO2RTC_HOST:-go2rtc}
+      - BIRDNET_HOST=${BIRDNET_HOST:-}
+      - GO2RTC_HOST=${GO2RTC_HOST:-}
       - PERCHFRAME_BIRDNET_URL=${PERCHFRAME_BIRDNET_URL:-}
       - PERCHFRAME_GO2RTC_URL=${PERCHFRAME_GO2RTC_URL:-}
       - PERCHFRAME_ADMIN_PIN=${PERCHFRAME_ADMIN_PIN:-}
@@ -168,13 +166,13 @@ services:
 
 Then run `podman-compose up -d`.
 
-#### Bundled BirdNET-Go, None (Direct Mic / RTSP)
+#### With BirdNET-Go, Without go2rtc
 
-Runs a local BirdNET-Go container wired directly into PerchFrame. Omit go2rtc when BirdNET-Go reads a USB mic or RTSP stream directly.
+Omit go2rtc when using BirdWeather, Demo Yard, a USB microphone, or a direct RTSP stream.
 
 **1.** Save as `.env` and fill in what is empty:
 
-```env { data-zip-bundle="perchframe-podman-go2rtc-none" data-zip-filename=".env" }
+```env { data-zip-bundle="perchframe-podman-go2rtc-off" data-zip-filename=".env" }
 PUID=1000
 PGID=1000
 TZ=UTC
@@ -187,13 +185,16 @@ BIRDNET_CONFIG_LOCATION=/containers/perchframe/birdnet-go
 GO2RTC_CONFIG_LOCATION=/containers/perchframe/go2rtc
 PERCHFRAME_ADMIN_PIN=
 
-# go2rtc Stream Bridge: None (Direct Mic / RTSP)
+# BirdNET-Go: With BirdNET-Go
+BIRDNET_HOST=birdnet-go
+
+# go2rtc Stream Bridge: Without go2rtc
 GO2RTC_HOST=
 ```
 
 **2.** Save as `compose.yaml`:
 
-```yaml { data-zip-bundle="perchframe-podman-go2rtc-none" data-zip-filename="compose.yaml" }
+```yaml { data-zip-bundle="perchframe-podman-go2rtc-off" data-zip-filename="compose.yaml" }
 name: perchframe
 
 services:
@@ -208,8 +209,8 @@ services:
       - PGID=${PGID:-1000}
       - TZ=${TZ:-UTC}
       - PERCHFRAME_TITLE=${PERCHFRAME_TITLE:-Backyard Birds}
-      - BIRDNET_HOST=${BIRDNET_HOST:-birdnet-go}
-      - GO2RTC_HOST=${GO2RTC_HOST:-go2rtc}
+      - BIRDNET_HOST=${BIRDNET_HOST:-}
+      - GO2RTC_HOST=${GO2RTC_HOST:-}
       - PERCHFRAME_BIRDNET_URL=${PERCHFRAME_BIRDNET_URL:-}
       - PERCHFRAME_GO2RTC_URL=${PERCHFRAME_GO2RTC_URL:-}
       - PERCHFRAME_ADMIN_PIN=${PERCHFRAME_ADMIN_PIN:-}
@@ -234,13 +235,13 @@ services:
 
 Then run `podman-compose up -d`.
 
-#### Existing Bird Source, Bundled go2rtc
+#### Without BirdNET-Go, With go2rtc
 
-Connect to an existing BirdNET-Go, BirdNET-Pi, BirdWeather station, or Demo Yard. Adds a local go2rtc container for camera microphone bridging.
+Choose BirdWeather, BirdNET-Pi, an existing BirdNET-Go, or Demo Yard in PerchFrame's setup wizard after install.
 
-**1.** Save as `.env` and fill in Bird Source URL:
+**1.** Save as `.env` and fill in what is empty:
 
-```env { data-zip-bundle="perchframe-podman-birdnet-external" data-zip-filename=".env" }
+```env { data-zip-bundle="perchframe-podman-birdnet-off" data-zip-filename=".env" }
 PUID=1000
 PGID=1000
 TZ=UTC
@@ -253,13 +254,16 @@ BIRDNET_CONFIG_LOCATION=/containers/perchframe/birdnet-go
 GO2RTC_CONFIG_LOCATION=/containers/perchframe/go2rtc
 PERCHFRAME_ADMIN_PIN=
 
-# BirdNET-Go: Existing Bird Source
-PERCHFRAME_BIRDNET_URL=http://192.168.1.10:8080  # Bird Source URL
+# BirdNET-Go: Without BirdNET-Go
+BIRDNET_HOST=
+
+# go2rtc Stream Bridge: With go2rtc
+GO2RTC_HOST=go2rtc
 ```
 
 **2.** Save as `compose.yaml`:
 
-```yaml { data-zip-bundle="perchframe-podman-birdnet-external" data-zip-filename="compose.yaml" }
+```yaml { data-zip-bundle="perchframe-podman-birdnet-off" data-zip-filename="compose.yaml" }
 name: perchframe
 
 services:
@@ -272,8 +276,8 @@ services:
       - PGID=${PGID:-1000}
       - TZ=${TZ:-UTC}
       - PERCHFRAME_TITLE=${PERCHFRAME_TITLE:-Backyard Birds}
-      - BIRDNET_HOST=${BIRDNET_HOST:-birdnet-go}
-      - GO2RTC_HOST=${GO2RTC_HOST:-go2rtc}
+      - BIRDNET_HOST=${BIRDNET_HOST:-}
+      - GO2RTC_HOST=${GO2RTC_HOST:-}
       - PERCHFRAME_BIRDNET_URL=${PERCHFRAME_BIRDNET_URL:-}
       - PERCHFRAME_GO2RTC_URL=${PERCHFRAME_GO2RTC_URL:-}
       - PERCHFRAME_ADMIN_PIN=${PERCHFRAME_ADMIN_PIN:-}
@@ -298,13 +302,13 @@ services:
 
 Then run `podman-compose up -d`.
 
-#### Existing Bird Source, None (Direct Mic / RTSP)
+#### Without BirdNET-Go, Without go2rtc
 
-Connect to an existing BirdNET-Go, BirdNET-Pi, BirdWeather station, or Demo Yard. Omit go2rtc when BirdNET-Go reads a USB mic or RTSP stream directly.
+Choose BirdWeather, BirdNET-Pi, an existing BirdNET-Go, or Demo Yard in PerchFrame's setup wizard after install. Omit go2rtc when using BirdWeather, Demo Yard, a USB microphone, or a direct RTSP stream.
 
-**1.** Save as `.env` and fill in Bird Source URL:
+**1.** Save as `.env` and fill in what is empty:
 
-```env { data-zip-bundle="perchframe-podman-birdnet-external-go2rtc-none" data-zip-filename=".env" }
+```env { data-zip-bundle="perchframe-podman-birdnet-off-go2rtc-off" data-zip-filename=".env" }
 PUID=1000
 PGID=1000
 TZ=UTC
@@ -317,16 +321,16 @@ BIRDNET_CONFIG_LOCATION=/containers/perchframe/birdnet-go
 GO2RTC_CONFIG_LOCATION=/containers/perchframe/go2rtc
 PERCHFRAME_ADMIN_PIN=
 
-# BirdNET-Go: Existing Bird Source
-PERCHFRAME_BIRDNET_URL=http://192.168.1.10:8080  # Bird Source URL
+# BirdNET-Go: Without BirdNET-Go
+BIRDNET_HOST=
 
-# go2rtc Stream Bridge: None (Direct Mic / RTSP)
+# go2rtc Stream Bridge: Without go2rtc
 GO2RTC_HOST=
 ```
 
 **2.** Save as `compose.yaml`:
 
-```yaml { data-zip-bundle="perchframe-podman-birdnet-external-go2rtc-none" data-zip-filename="compose.yaml" }
+```yaml { data-zip-bundle="perchframe-podman-birdnet-off-go2rtc-off" data-zip-filename="compose.yaml" }
 name: perchframe
 
 services:
@@ -339,8 +343,8 @@ services:
       - PGID=${PGID:-1000}
       - TZ=${TZ:-UTC}
       - PERCHFRAME_TITLE=${PERCHFRAME_TITLE:-Backyard Birds}
-      - BIRDNET_HOST=${BIRDNET_HOST:-birdnet-go}
-      - GO2RTC_HOST=${GO2RTC_HOST:-go2rtc}
+      - BIRDNET_HOST=${BIRDNET_HOST:-}
+      - GO2RTC_HOST=${GO2RTC_HOST:-}
       - PERCHFRAME_BIRDNET_URL=${PERCHFRAME_BIRDNET_URL:-}
       - PERCHFRAME_GO2RTC_URL=${PERCHFRAME_GO2RTC_URL:-}
       - PERCHFRAME_ADMIN_PIN=${PERCHFRAME_ADMIN_PIN:-}
@@ -354,7 +358,7 @@ Then run `podman-compose up -d`.
 
 ### AppJail Director
 
-#### Bundled BirdNET-Go, Bundled go2rtc (default)
+#### With BirdNET-Go, With go2rtc (default)
 
 **.env**:
 
@@ -432,7 +436,7 @@ OPTION from=ghcr.io/daemonless/perchframe:${tag}
 
 Save the files above, then run `appjail-director up`.
 
-#### Bundled BirdNET-Go, None (Direct Mic / RTSP)
+#### With BirdNET-Go, Without go2rtc
 
 **.env**:
 
@@ -510,7 +514,7 @@ OPTION from=ghcr.io/daemonless/perchframe:${tag}
 
 Save the files above, then run `appjail-director up`.
 
-#### Existing Bird Source, Bundled go2rtc
+#### Without BirdNET-Go, With go2rtc
 
 **.env**:
 
@@ -522,9 +526,9 @@ PUID=1000
 PGID=1000
 TZ=UTC
 PERCHFRAME_TITLE=Backyard Birds
-BIRDNET_HOST=birdnet-go
+BIRDNET_HOST=
 GO2RTC_HOST=go2rtc
-PERCHFRAME_BIRDNET_URL=http://192.168.1.10:8080
+PERCHFRAME_BIRDNET_URL=
 PERCHFRAME_GO2RTC_URL=
 PERCHFRAME_ADMIN_PIN=
 PERCHFRAME_HOST_PORT=8082
@@ -588,7 +592,7 @@ OPTION from=ghcr.io/daemonless/perchframe:${tag}
 
 Save the files above, then run `appjail-director up`.
 
-#### Existing Bird Source, None (Direct Mic / RTSP)
+#### Without BirdNET-Go, Without go2rtc
 
 **.env**:
 
@@ -600,9 +604,9 @@ PUID=1000
 PGID=1000
 TZ=UTC
 PERCHFRAME_TITLE=Backyard Birds
-BIRDNET_HOST=birdnet-go
+BIRDNET_HOST=
 GO2RTC_HOST=
-PERCHFRAME_BIRDNET_URL=http://192.168.1.10:8080
+PERCHFRAME_BIRDNET_URL=
 PERCHFRAME_GO2RTC_URL=
 PERCHFRAME_ADMIN_PIN=
 PERCHFRAME_HOST_PORT=8082
@@ -693,9 +697,9 @@ Open `http://<server>:${PERCHFRAME_HOST_PORT:-8082}` from another machine (the s
 | `PGID` | `1000` | Group ID for the application processes |
 | `TZ` | `UTC` | Timezone for the containers |
 | `PERCHFRAME_TITLE` | `Backyard Birds` | Yard display title shown in the UI (default: Backyard Birds) |
-| `BIRDNET_HOST` | `birdnet-go` | Internal BirdNET-Go hostname (set automatically by Fjord; default: birdnet-go) |
-| `GO2RTC_HOST` | `go2rtc` | Internal go2rtc hostname (set automatically by Fjord; default: go2rtc) |
-| `PERCHFRAME_BIRDNET_URL` | `` | BirdNET-Go, BirdNET-Pi (birdnetpi://), or BirdWeather (birdweather://) source URL |
+| `BIRDNET_HOST` | `` | Internal BirdNET-Go hostname (set automatically by Fjord; default: birdnet-go) |
+| `GO2RTC_HOST` | `` | Internal go2rtc hostname (set automatically by Fjord; default: go2rtc) |
+| `PERCHFRAME_BIRDNET_URL` | `` | Optional bird source URL override (leave blank to configure in PerchFrame's setup wizard) |
 | `PERCHFRAME_GO2RTC_URL` | `` | Optional go2rtc URL for live camera microphone status |
 | `PERCHFRAME_ADMIN_PIN` | `` | Optional Admin passcode protecting Yard settings and hardware controls |
 | `PERCHFRAME_HOST_PORT` | `8082` | Published host port for PerchFrame Web UI (default: 8082) |

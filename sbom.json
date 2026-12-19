@@ -1,11 +1,11 @@
 {
-  "generated": "2026-12-18T00:35:47Z",
+  "generated": "2026-12-19T17:53:28Z",
   "image": "perchframe",
   "tags": {
     "latest-amd64": {
-      "app_version": "0.1.0-rc1",
+      "app_version": "0.1.0-rc2",
       "arch": "amd64",
-      "generated": "2026-12-18T00:35:14Z",
+      "generated": "2026-12-19T17:52:51Z",
       "packages": {
         "dotnet": [],
         "freebsd": [
@@ -294,7 +294,7 @@
           {
             "name": "github.com/ahze/perchframe",
             "purl": "",
-            "version": "v0.1.0-rc1+dirty"
+            "version": "v0.1.0-rc2+dirty"
           },
           {
             "name": "stdlib",
